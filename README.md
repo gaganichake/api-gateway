@@ -21,7 +21,7 @@ The single entry point for the currency microservices. It is built with **Spring
 | **Custom routing** | `ApiGatewayConfiguration` | Routes are set in Java with `RouteLocatorBuilder` (see [Routes](#routes)). |
 | **Service discovery and load balancing** | `lb://` URIs + Eureka client | Looks up service instances in Eureka by name and spreads requests across them. |
 | **Request enrichment** | `/get` route | Shows how to add a request header and a query parameter at the gateway. |
-| **URL rewriting** | `/currency-conversion-new/**` route | Rewrites the path before the request is forwarded. |
+| **URL rewriting** | `/currency-conversion-proxy/**` route | Rewrites the path before the request is forwarded. |
 | **Global request logging** | `LoggingFilter` | A `GlobalFilter` that logs the path of every incoming request. |
 | **Distributed tracing** | Sleuth + Zipkin + `spring-rabbit` | Gives each request a trace ID and sends its spans to Zipkin through RabbitMQ. Sampling is 100% (`spring.sleuth.sampler.probability=1.0`). |
 | **Health and metrics** | Spring Boot Actuator | Serves `/actuator/health` and other operational endpoints. |
@@ -41,8 +41,7 @@ The single entry point for the currency microservices. It is built with **Spring
 | `/get` | `http://httpbin.org:80/get` | Demo route. Adds the header `myHeader: myUrl` and the query parameter `myParam=myValue`. |
 | `/currency-exchange/**` | `lb://currency-exchange` | Load-balanced through Eureka. |
 | `/currency-conversion/**` | `lb://currency-conversion` | Load-balanced through Eureka. |
-| `/currency-conversion-feign/**` | `lb://currency-conversion` | Load-balanced through Eureka. |
-| `/currency-conversion-new/**` | `lb://currency-conversion` | Path is rewritten to `/currency-conversion-feign/**`. |
+| `/currency-conversion-proxy/**` | `lb://currency-conversion` | Path is rewritten to `/currency-conversion-feign/**` (the Feign version). |
 
 > **Discovery locator (off):** `application.properties` has commented-out `spring.cloud.gateway.discovery.locator.*` settings. If you turn them on, the gateway makes a route for every service registered in Eureka, at `/<service-name>/**`. The custom routes above are used instead.
 
@@ -141,12 +140,12 @@ curl http://localhost:8765/get
 # Currency exchange through the gateway
 curl http://localhost:8765/currency-exchange/from/USD/to/INR
 
-# Currency conversion (RestTemplate and Feign versions)
+# Currency conversion: RestTemplate version
 curl http://localhost:8765/currency-conversion/from/USD/to/INR/quantity/10
-curl http://localhost:8765/currency-conversion-feign/from/USD/to/INR/quantity/10
 
-# Rewritten URL: forwarded as /currency-conversion-feign/from/USD/to/INR/quantity/10
-curl http://localhost:8765/currency-conversion-new/from/USD/to/INR/quantity/10
+# Currency conversion: Feign version, through the rewritten URL
+# (forwarded as /currency-conversion-feign/from/USD/to/INR/quantity/10)
+curl http://localhost:8765/currency-conversion-proxy/from/USD/to/INR/quantity/10
 
 # Health check
 curl http://localhost:8765/actuator/health
